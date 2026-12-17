@@ -70,9 +70,12 @@ function syncLoopBtn() {
 /* WebAudio player (works inside sandboxed pages where blob media may be blocked) */
 const AP = {
   ctx: null, src: null, startAt: 0, base: 0, rate: 1, gain: null, vol: 0.8, muted: false,
-  play(buffer, offset, rate = 1) {
+  unlock() {
     if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)();
-    if (this.ctx.state === 'suspended') this.ctx.resume();
+    if (this.ctx.state === 'suspended' || this.ctx.state === 'interrupted') this.ctx.resume().catch(() => {});
+  },
+  play(buffer, offset, rate = 1) {
+    this.unlock();
     this.stop();
     if (!this.gain) { this.gain = this.ctx.createGain(); this.gain.connect(this.ctx.destination); this.applyVol(); }
     const s = this.ctx.createBufferSource(); s.buffer = buffer; s.connect(this.gain);
@@ -386,7 +389,11 @@ const playRate = () => (S.tap && S.tap.rate > 0 ? S.tap.rate : 1);
 function play() {
   refreshLoopHold();
   if (S.audio) AP.play(S.audio.buffer, S.t, playRate());
-  else S.t0 = performance.now() - S.t * 1000 / playRate();
+  else {
+    // Start the audio context in the tap even if the bundled track is still downloading.
+    if (starterJob && starterJob.project === S.project) { try { AP.unlock(); } catch (err) {} }
+    S.t0 = performance.now() - S.t * 1000 / playRate();
+  }
   S.playing = true; syncRefVideo(true); $('btnPlay').textContent = '❚❚'; $('btnPlay').setAttribute('aria-label', '一時停止');
 }
 function pause() {
@@ -2320,7 +2327,12 @@ async function openProjectFile(f) {
     const np = mergeProject(JSON.parse(await f.text()));
     if (S.tap) stopTap();
     pause();
+    // Bundled starter music must not follow an unrelated imported project.
+    if (starterJob || hasStarter(S.project)) {
+      audioSeq++; S.audio = null; $('audioName').textContent = audioNameDefault;
+    }
     S.project = np;
+    if (hasStarter(np)) restoreStarter(np);
     // another project: undo and 前の案 / 次の案 belonged to the old one
     ED.undo = []; ED.redo = []; H.list = []; H.i = -1;
     syncUI(); replan(); restoreFonts(); commit(); updateEditBtns(); flushSave();
@@ -2402,11 +2414,7 @@ function bindDraft() {
       }
       parsed = J.draftLyrics(raw, lyric ? lyric.name : 'sample.txt');
       if (!current()) return;
-      if (!song) {
-        const res = await fetch(`${entry.dataset.siteUp}samples/little-city/${sampleKey}.mp3`);
-        if (!res.ok) throw new Error('failed');
-        song = new File([await res.blob()], `${sampleKey}.mp3`, { type:'audio/mpeg' });
-      }
+      if (!song) song = await fetchBundledSong(sampleKey);
       if (!current()) return;
       audio = await J.analyzeAudio(song);
       if (!current()) return;
@@ -2414,6 +2422,7 @@ function bindDraft() {
       next = JSON.parse(original);
       Object.assign(next, { lyrics:parsed.lyrics, title:'', artist:'', style:styleKey, aspect:ratio, overrides:{}, exportRange:null,
         audioName:song.name, timing:J.draftTiming(parsed, audio), lang:'auto', typeset:false });
+      delete next.starterAudio;
       if (next.style !== S.project.style) next.colors.enabled = false;
       // Validate the new plan before replacing anything, including the IndexedDB song.
       J.plan(next, audio);
@@ -2468,6 +2477,39 @@ function bindDrop() {
 
 /* song file -> beat analysis (file input, or a host such as the After Effects panel) */
 let audioSeq = 0;
+const STARTER_TRACK = 'little-city-piano';
+const STARTER_NAME = STARTER_TRACK + '.mp3';
+const sampleDir = () => $('draftEntry').dataset.siteUp + 'samples/little-city/';
+const inBrowserEdition = () => $('draftEntry') && !window.__adobe_cep__ && /^https?:$/.test(location.protocol);
+const hasStarter = project => inBrowserEdition() && project?.starterAudio === STARTER_TRACK && project.audioName === STARTER_NAME;
+async function fetchBundledSong(key) {
+  const res = await fetch(sampleDir() + `${key}.mp3`);
+  if (!res.ok) throw new Error('failed');
+  return new File([await res.blob()], `${key}.mp3`, { type:'audio/mpeg' });
+}
+let starterJob = null;
+async function restoreStarter(project) {
+  const job = { project, seq: ++audioSeq };
+  starterJob = job;
+  const current = () => job.seq === audioSeq && S.project === project && hasStarter(project);
+  try {
+    const music = await J.analyzeAudio(await fetchBundledSong(STARTER_TRACK));
+    if (!current()) return;
+    S.audio = music;
+    const credit = document.createElement('a');
+    credit.href = sampleDir() + 'LICENSE'; credit.target = '_blank'; credit.rel = 'noopener';
+    credit.textContent = 'MIT · Derek Yao and contributors';
+    $('audioName').replaceChildren(`Little City · Piano 01 (${J.fmtTime(music.duration)} · ${music.bpm} BPM) · `, credit);
+    replan();
+    if (S.playing) AP.play(music.buffer, S.t, playRate());
+  } catch (err) {
+    if (current() && !S.audio && document.documentElement.lang === 'ko') {
+      $('audioName').textContent = '기본 샘플 음원을 불러오지 못했어요. 페이지를 새로고침해 주세요.';
+    }
+  } finally {
+    if (starterJob === job) starterJob = null;
+  }
+}
 async function loadAudioFile(f, restored) {
   const my = ++audioSeq;                      // only the latest choice may win (an earlier, slower analysis is dropped)
   $('audioName').textContent = '解析中…';
@@ -2477,6 +2519,7 @@ async function loadAudioFile(f, restored) {
     if (my !== audioSeq) return false;
     S.audio = a;
     $('audioName').textContent = `${f.name}（${J.fmtTime(S.audio.duration)}・約${S.audio.bpm}BPM）` + (restored ? '・前回の曲' : '');
+    delete S.project.starterAudio;
     S.project.audioName = f.name;
     if (!restored && J.saveSong) J.saveSong(f);             // kept in this browser: a reload does not drop the song from exports
     S.project.timing.snap = true;
@@ -2559,6 +2602,12 @@ async function restoreFonts() {
 /* ---------------- boot ---------------- */
 function boot() {
   S.project = loadLocal();
+  // Upgrade only the untouched Korean starter (including an autosaved copy from an older visit).
+  if (inBrowserEdition() && document.documentElement.lang === 'ko' &&
+      JSON.stringify(S.project) === JSON.stringify(mergeProject(null))) {
+    S.project.starterAudio = STARTER_TRACK;
+    S.project.audioName = STARTER_NAME;
+  }
   bind(); initVolume(); syncUI(); syncLoopBtn(); replan();
   restoreFonts();
   // first visit on a phone: スマホ mode
@@ -2573,7 +2622,13 @@ function boot() {
   if (c0) seek(c0.start + Math.min(c0.dur * 0.6, c0.inDur + 0.25));
   requestAnimationFrame(tick);
   // the song used last time (same name as the saved project's) comes back after a reload
-  if (J.loadSong && S.project.audioName) J.loadSong().then(f => { if (f && f.name === S.project.audioName && !S.audio) loadAudioFile(f, true); });
+  if (hasStarter(S.project)) restoreStarter(S.project);
+  else if (J.loadSong && S.project.audioName) {
+    const project = S.project, seq = audioSeq;
+    J.loadSong().then(f => {
+      if (S.project === project && seq === audioSeq && f && f.name === project.audioName && !S.audio) loadAudioFile(f, true);
+    });
+  }
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 J.ui = S;
