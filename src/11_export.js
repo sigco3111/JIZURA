@@ -111,7 +111,7 @@ J.lrcText = (project, lines, range) => {
   const parsed = J.parseLyrics(project.lyrics);
   const tm = J.computeTiming(project, parsed, null);
   const rows = String(project.lyrics || '').replace(/\r/g, '').split('\n');
-  const stamp = t => { t = Math.max(0, t); const m = Math.floor(t / 60), s = t - m * 60; return `[${String(m).padStart(2, '0')}:${s.toFixed(2).padStart(5, '0')}]`; };
+  const stamp = t => { t = Math.max(0, t); const m = Math.floor(t / 60), s = t - m * 60; return `[${String(m).padStart(2, '0')}:${s.toFixed(precision).padStart(precision + 3, '0')}]`; };
   const clean = r => String(r || '').trim().replace(/^(\[\d+:\d+(?:[.:]\d+)?\])+/, '').trim();
   const out = [];
   const ti = project.title || parsed.meta.ti, ar = project.artist || parsed.meta.ar;
@@ -131,9 +131,9 @@ J.lrcText = (project, lines, range) => {
    when the next block starts `gap` seconds or more later, so the line ends where the singing ends; the last
    block gets a short one. Returns null when the text holds no subtitle timing. */
 J.isSubtitleText = text => /(?:^|\n)\s*(?:\d+:)?\d+:\d+[.,]\d+\s*-->\s*(?:\d+:)?\d+:\d+[.,]\d+/.test(String(text || ''));
-J.srtToLyrics = (text, gap = 1) => {
+J.srtToLyrics = (text, gap = 1, precision = 2) => {
   const sec = s => { const m = s.match(/(?:(\d+):)?(\d+):(\d+)[.,](\d+)/); return m ? (+(m[1] || 0)) * 3600 + (+m[2]) * 60 + (+m[3]) + parseFloat('0.' + m[4]) : NaN; };
-  const stamp = t => { t = Math.max(0, t); const m = Math.floor(t / 60), s = t - m * 60; return `[${String(m).padStart(2, '0')}:${s.toFixed(2).padStart(5, '0')}]`; };
+  const stamp = t => { t = Math.max(0, t); const m = Math.floor(t / 60), s = t - m * 60; return `[${String(m).padStart(2, '0')}:${s.toFixed(precision).padStart(precision + 3, '0')}]`; };
   const TIME = /^\s*((?:\d+:)?\d+:\d+[.,]\d+)\s*-->\s*((?:\d+:)?\d+:\d+[.,]\d+)/;
   const cues = [];
   let cur = null;

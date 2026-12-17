@@ -2276,6 +2276,7 @@ function bind() {
     if (S.tap && e.code === 'Escape') { pause(); stopTap(); return; }
     if (S.tap && e.code === 'Backspace' && !typing) { e.preventDefault(); tapBack(); return; }
     if (S.tap && e.code === 'Tab' && !typing) { e.preventDefault(); tapCut(); return; }
+    if ($('draftDlg').open) return;
     if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ' && !typing && !S.tap) { e.preventDefault(); edGo(e.shiftKey ? 1 : -1); return; }
     if ((e.ctrlKey || e.metaKey) && e.code === 'KeyY' && !typing && !S.tap) { e.preventDefault(); edGo(1); return; }
     if (typing || $('termsDlg').open || $('resetDlg').open) return;
@@ -2326,9 +2327,123 @@ async function openProjectFile(f) {
   }
   catch (err) { showMsg('プロジェクトを読み込めませんでした'); setTimeout(() => showMsg(null), 2500); }
 }
+/* Guided audio + lyrics import: the modal is the only commit point. */
+function bindDraft() {
+  const dlg = $('draftDlg'), entry = $('draftEntry');
+  if (!dlg || !entry || window.__adobe_cep__ || typeof dlg.showModal !== 'function') return null;
+  const C = J.draftCopy[document.documentElement.lang] || J.draftCopy.en;
+  const media = ['little-city-piano', 'little-city-piano-2', 'little-city-piano-3'];
+  const audioInput = $('draftAudio'), lyricInput = $('draftLyrics'), sample = $('draftSample'), useDemo = $('draftSampleLyrics');
+  const style = $('draftStyle'), aspect = $('draftAspect'), files = $('draftFileNames'), status = $('draftStatus');
+  const go = $('draftRun'), review = $('draftReview'), form = $('draftForm');
+  let pending = {}, job = 0, busy = false;
+  const write = (id, text) => { $(id).textContent = text; };
+  Object.entries({ Open:'title', OpenMobile:'title', Hint:'hint', Title:'title', Intro:'intro', AudioLabel:'audio', SampleLabel:'sample', LyricsLabel:'lyrics',
+    SampleLyricsLabel:'sampleLyrics', StyleLabel:'style', AspectLabel:'aspect', Notice:'replace', Run:'run', Cancel:'cancel',
+    ReviewTitle:'ready', ReviewClose:'close' }).forEach(([id, key]) => write('draft' + id, C[key]));
+  const option = (select, value, name) => select.add(new Option(name, value));
+  option(sample, '', C.noSample);
+  media.forEach((name, i) => option(sample, name, `Little City · Piano ${String(i + 1).padStart(2, '0')}`));
+  J.STYLE_ORDER.forEach(id => option(style, id, J.STYLES[id].name));
+  [...$('outAspect').options].forEach(o => option(aspect, o.value, o.textContent));
+  const refresh = () => {
+    files.replaceChildren();
+    [pending.song ? pending.song.name : (sample.value ? sample.selectedOptions[0].textContent : ''),
+      pending.lyric ? pending.lyric.name : (useDemo.checked ? C.sampleLyrics : '')].filter(Boolean).forEach(name => {
+      const li = document.createElement('li'); li.textContent = name; files.append(li);
+    });
+    $('draftMusicCredits').hidden = !sample.value;
+    go.disabled = busy || !(pending.song || sample.value) || !(pending.lyric || useDemo.checked);
+  };
+  const setBusy = value => {
+    busy = value;
+    form.querySelectorAll('input, select').forEach(el => { el.disabled = value; });
+    refresh();
+  };
+  const open = (song, lyric) => {
+    if (S.exporting || S.tap || busy || $('termsDlg').open || $('resetDlg').open) return;
+    if (!dlg.open) {
+      form.reset(); pending = {}; status.textContent = '';
+      style.value = J.STYLE_ORDER.includes(S.project.style) ? S.project.style : J.STYLE_ORDER[0];
+      aspect.value = [...aspect.options].some(o => o.value === S.project.aspect) ? S.project.aspect : '16:9';
+      dlg.showModal();
+    }
+    if (song) { audioInput.value = ''; sample.value = ''; pending.song = song; }
+    if (lyric) { lyricInput.value = ''; useDemo.checked = false; pending.lyric = lyric; }
+    refresh();
+  };
+  $('draftOpen').addEventListener('click', () => open());
+  $('draftOpenMobile').addEventListener('click', () => open());
+  $('draftOpenMobile').hidden = false;
+  $('draftCancel').addEventListener('click', () => dlg.close());
+  $('draftReviewClose').addEventListener('click', () => { review.hidden = true; $('btnPlay').focus(); });
+  dlg.addEventListener('close', () => { if (!dlg.open) { job++; pending = {}; form.reset(); setBusy(false); } });
+  audioInput.addEventListener('change', () => { pending.song = audioInput.files[0]; if (pending.song) sample.value = ''; refresh(); });
+  lyricInput.addEventListener('change', () => { pending.lyric = lyricInput.files[0]; if (pending.lyric) useDemo.checked = false; refresh(); });
+  sample.addEventListener('change', () => { if (sample.value) { pending.song = null; audioInput.value = ''; } refresh(); });
+  useDemo.addEventListener('change', () => { if (useDemo.checked) { pending.lyric = null; lyricInput.value = ''; } refresh(); });
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    if (busy || S.tap || S.exporting || !dlg.open) return;
+    let song = pending.song;
+    const lyric = pending.lyric, sampleKey = sample.value, styleKey = style.value, ratio = aspect.value;
+    if ((!song && !media.includes(sampleKey)) || (!lyric && !useDemo.checked)) { status.textContent = C.missing; return; }
+    const original = JSON.stringify(S.project), audioAtStart = audioSeq, my = ++job;
+    const current = () => dlg.open && my === job;
+    const unchanged = () => JSON.stringify(S.project) === original && audioSeq === audioAtStart && !S.tap && !S.exporting;
+    setBusy(true); status.textContent = C.loading;
+    let parsed, audio, next;
+    try {
+      let raw = C.demo;
+      if (lyric) {
+        if (lyric.size > 2e6) throw new Error('readLyrics');
+        try { raw = new TextDecoder('utf-8', { fatal:true }).decode(await lyric.arrayBuffer()); }
+        catch (err) { throw new Error('readLyrics'); }
+      }
+      parsed = J.draftLyrics(raw, lyric ? lyric.name : 'sample.txt');
+      if (!current()) return;
+      if (!song) {
+        const res = await fetch(`${entry.dataset.siteUp}samples/little-city/${sampleKey}.mp3`);
+        if (!res.ok) throw new Error('failed');
+        song = new File([await res.blob()], `${sampleKey}.mp3`, { type:'audio/mpeg' });
+      }
+      if (!current()) return;
+      audio = await J.analyzeAudio(song);
+      if (!current()) return;
+      if (!unchanged()) throw new Error('changed');
+      next = JSON.parse(original);
+      Object.assign(next, { lyrics:parsed.lyrics, title:'', artist:'', style:styleKey, aspect:ratio, overrides:{}, exportRange:null,
+        audioName:song.name, timing:J.draftTiming(parsed, audio), lang:'auto', typeset:false });
+      if (next.style !== S.project.style) next.colors.enabled = false;
+      // Validate the new plan before replacing anything, including the IndexedDB song.
+      J.plan(next, audio);
+    } catch (err) {
+      if (current()) { setBusy(false); status.textContent = C[err.message] || C.failed; }
+      return;
+    }
+    if (!current()) return;
+    pause(); audioSeq++;
+    S.project = next; S.audio = audio;
+    audioInput.value = ''; $('audioFile').value = '';
+    clearRefMedia(true);
+    ED.undo = []; ED.redo = []; H.list = []; H.i = -1;
+    S.selLines.clear(); S.lastSelLine = -1; TL.z = 1; TL.off = 0;
+    $('audioName').textContent = `${song.name} · ${J.fmtTime(audio.duration)} · ${audio.bpm} BPM`;
+    fontKey = ''; syncUI(); replan(); commit(); updateEditBtns(); flushSave();
+    const shot = S.plan.cuts.find(c => c.line >= 0 && c.layout !== 'interlude');
+    seek(shot ? shot.start + Math.min(shot.dur * 0.55, shot.inDur + 0.12) : 0);
+    const text = [C[parsed.mode], S.plan.lines.some(l => !l.interlude && l.end > audio.duration + 0.1) ? C.pastAudio : '', C.review].filter(Boolean).join(' ');
+    write('draftReviewText', text); review.hidden = false;
+    dlg.close(); review.scrollIntoView({ block:'nearest' }); review.focus({ preventScroll:true });
+    J.saveSong(song).then(ok => { if (!ok && S.project === next) write('draftReviewText', text + ' ' + C.storage); });
+  });
+  entry.hidden = false;
+  return open;
+}
+
 /* files dropped anywhere on the window: a song, lyrics (LRC / SRT / VTT / text) or a saved project */
 function bindDrop() {
-  const hint = $('dropHint'); let depth = 0;
+  const hint = $('dropHint'), draft = bindDraft(); let depth = 0;
   const hasFiles = e => e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files');
   const show = on => { if (hint) hint.hidden = !on; };
   window.addEventListener('dragenter', e => { if (!hasFiles(e)) return; e.preventDefault(); depth++; show(true); });
@@ -2340,10 +2455,12 @@ function bindDrop() {
     if (S.exporting || S.tap) return;
     const files = Array.from(e.dataTransfer.files || []);
     const ext = f => (f.name.match(/\.([^.]+)$/) || ['', ''])[1].toLowerCase();
-    const song = files.find(f => /^audio\//.test(f.type) || ['mp3', 'wav', 'm4a', 'aac', 'ogg', 'flac'].includes(ext(f)));
+    const song = files.find(J.draftAudioFile);
     const proj = files.find(f => ext(f) === 'json');
-    const lyr = files.find(f => ['lrc', 'srt', 'vtt', 'txt'].includes(ext(f)));
+    const lyr = files.find(J.draftLyricsFile);
+    if (draft && $('draftDlg').open) { draft(song, lyr); return; }
     if (proj) { openProjectFile(proj); return; }            // a project brings its own lyrics
+    if (draft && song && lyr) { draft(song, lyr); return; }
     if (!song && !lyr) { toast('読み込めるのは 曲・歌詞（LRC / SRT）・プロジェクト（.json）です'); return; }
     (async () => { if (lyr) await openLyricFile(lyr); if (song) loadAudioFile(song); })();
   });
