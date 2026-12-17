@@ -6,11 +6,11 @@ import importlib, json
 
 # code, output folder, html lang, native name
 EDITIONS = [
-    ('ja', '', 'ja', '日本語'),
+    ('ko', '', 'ko', '한국어'),
+    ('ja', 'ja', 'ja', '日本語'),
     ('en', 'en', 'en', 'English'),
     ('zh-Hant', 'zh-hant', 'zh-Hant', '繁體中文'),
     ('zh-Hans', 'zh-hans', 'zh-Hans', '简体中文'),
-    ('ko', 'ko', 'ko', '한국어'),
     ('id', 'id', 'id-ID', 'Bahasa Indonesia'),
     ('vi', 'vi', 'vi', 'Tiếng Việt'),
 ]
@@ -23,7 +23,7 @@ MODULES = {
 COMMUNITY = {'zh-Hant': ('app.chinese', 'app/chinese.js'), 'ko': ('app.korean', 'app/korean.js')}
 # part-name scripts for editions without a community glossary (after app/english.js and the edition's own names)
 PART_NAMES = {'zh-Hans': 'app/chinese_hans.js'}
-BASE = 'https://852wa.github.io/JIZURA/'
+BASE = 'https://sigco3111.github.io/JIZURA/'
 
 
 class _Merged:
@@ -89,9 +89,10 @@ def nav(code):
     up = '../' if here else ''
     opts = []
     for c, folder, hl, name in EDITIONS:
-        href = up + (folder + '/' if folder else '') + 'index.html'
+        href = (up + (folder + '/' if folder else '')) or './'
         opts.append(f'<option value="{href}" lang="{hl}"{" selected" if c == code else ""}>{name}</option>')
-    label = 'Bahasa' if code == 'id' else 'Ngôn ngữ' if code == 'vi' else 'Language'
+    label = {'ko': '인터페이스 언어', 'ja': '表示言語', 'zh-Hant': '介面語言', 'zh-Hans': '界面语言',
+             'id': 'Bahasa antarmuka', 'vi': 'Ngôn ngữ giao diện'}.get(code, 'Interface language')
     return (f'<label class="lang-switch"><span class="sr-only">{label}</span>'
             f'<select aria-label="{label}" onchange="if(this.value)location.href=this.value">' + ''.join(opts) + '</select></label>')
 

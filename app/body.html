@@ -34,6 +34,10 @@
   <main class="work">
     <!-- ================= left: lyrics & timing ================= -->
     <section class="col col-left" aria-label="歌詞とタイミング">
+      <div id="draftEntry" class="sec draft-entry" data-site-up="@SITE_UP@" hidden>
+        <button id="draftOpen" class="primary" type="button" aria-haspopup="dialog"></button>
+        <small id="draftHint" class="muted"></small>
+      </div>
       <div id="tapPanel" class="tapbox" hidden>
           <div class="hint">曲に合わせて、各行が始まる瞬間に <span class="kbd">Space</span> かボタンを押してください。押し間違えたら <span class="kbd">Backspace</span> か「1つ戻る」。途中の行からやり直すときは、行一覧の ◎ を押します。1行に複数のカットがあるときは、カットが切り替わる瞬間に <span class="kbd">Tab</span> を押すと、その行のカットの開始時刻も合わせられます。</div>
           <div class="tap-opts"><label>速さ <select id="tapRate" aria-label="タップ中の再生速度"><option value="1">1×</option><option value="0.75">0.75×</option><option value="0.5">0.5×</option></select></label><label><input type="checkbox" id="tapCount"> カウントダウン</label></div>
@@ -94,6 +98,7 @@
 
     <!-- ================= center: stage ================= -->
     <section class="col col-stage" aria-label="プレビュー">
+      <div id="draftReview" class="draft-review" hidden role="status" tabindex="-1"><strong id="draftReviewTitle"></strong><span id="draftReviewText"></span><button id="draftReviewClose" class="ghost small" type="button"></button></div>
       <div class="viewport" id="viewport"><canvas id="view" width="1280" height="720"></canvas><div id="viewMsg" class="overlay-msg" hidden></div><div id="keyBadge" class="key-badge" hidden></div><div id="toast" class="toast" role="status" aria-live="polite" hidden></div></div>
       <div class="transport">
         <button id="btnPlay" class="play" aria-label="再生">▶</button>
@@ -109,6 +114,7 @@
         <select class="themeSel" aria-label="おまかせのテーマ" title="おまかせのテーマ（選ぶと、その方向の中でおまかせします。必要な部品のスイッチもオンになります）"><option value="">テーマなし</option><option value="lyricpv">文字PV</option><option value="kinetic">キネティック</option><option value="wa">和風</option><option value="horror">ホラー</option><option value="pop">ポップ</option><option value="ballad">バラード</option></select>
         <button id="btnOmakase" class="primary" title="スタイル・雰囲気・演出・配色をまるごとランダムに（キー R）">おまかせ</button>
       </div>
+      <button id="draftOpenMobile" class="ghost small" type="button" aria-haspopup="dialog" hidden></button>
       <div class="tl-bar">
         <span class="tl-hint muted">行の区切り（上の目盛り）はドラッグで動かせます。<span class="kbd">Shift</span> で拍に吸着しない</span>
         <span class="tl-btns">
@@ -322,6 +328,25 @@
   </main>
 </div>
 
+<dialog id="draftDlg" class="terms draft-dialog" aria-labelledby="draftTitle">
+  <form id="draftForm">
+    <h2 id="draftTitle"></h2>
+    <p id="draftIntro" class="muted"></p>
+    <div class="draft-fields">
+      <label class="field"><span id="draftAudioLabel"></span><input id="draftAudio" type="file" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac,.opus,.aiff"></label>
+      <label class="field"><span id="draftSampleLabel"></span><select id="draftSample"></select></label>
+      <label class="field"><span id="draftLyricsLabel"></span><input id="draftLyrics" type="file" accept=".lrc,.srt,.vtt,.txt"></label>
+      <label class="draft-check"><input id="draftSampleLyrics" type="checkbox"><span id="draftSampleLyricsLabel"></span></label>
+      <label class="field"><span id="draftStyleLabel"></span><select id="draftStyle"></select></label>
+      <label class="field"><span id="draftAspectLabel"></span><select id="draftAspect"></select></label>
+    </div>
+    <ul id="draftFileNames" class="draft-files" aria-live="polite"></ul>
+    <p id="draftMusicCredits" class="draft-credits" hidden><a href="@SITE_UP@samples/little-city/LICENSE" target="_blank" rel="noopener">Little City OST · Derek Yao and contributors · MIT</a></p>
+    <p id="draftNotice" class="draft-notice"></p>
+    <p id="draftStatus" class="draft-status" role="status"></p>
+    <div class="draft-actions"><button id="draftCancel" class="ghost" type="button"></button><button id="draftRun" class="primary" type="submit"></button></div>
+  </form>
+</dialog>
 <dialog id="resetDlg" class="terms" aria-labelledby="resetTitle">
   <form method="dialog">
     <h2 id="resetTitle">初期化</h2>

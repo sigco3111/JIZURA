@@ -18,6 +18,7 @@
   --brand: "Zen Old Mincho", "Noto Serif JP", "Yu Mincho", serif;
   --r: 4px;
 }
+:root:lang(ko) { --ui: "Noto Sans KR", "Noto Sans CJK KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif; }
 html, body { height: 100%; }
 [hidden] { display: none !important; }
 body { margin: 0; background: var(--ink); color: var(--text); font: 13px/1.5 var(--ui); -webkit-font-smoothing: antialiased; }
@@ -466,3 +467,26 @@ button.small.primary { padding: 4px 12px; }
 .drop-hint span { font-size: 12px; opacity: 0.8; }
 .sec-btns { flex-wrap: wrap; justify-content: flex-end; }
 .sec-btns > * { white-space: nowrap; }
+
+/* Guided draft: native modal for explicit approval and an in-flow review banner. */
+.draft-entry { display:flex; flex-wrap:wrap; align-items:center; gap:7px 10px; }
+.draft-entry[hidden], .draft-review[hidden] { display:none; }
+.draft-entry .muted { font-size:.78rem; }
+.draft-dialog form { padding:clamp(14px, 4vw, 24px); }
+.draft-dialog h2 { margin:0 0 .45em; }
+.draft-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; align-items:start; }
+.draft-fields .field { display:flex; flex-direction:column; gap:4px; min-width:0; }
+.draft-fields select, .draft-fields input[type=file] { max-width:100%; min-width:0; font:inherit; }
+.draft-check { align-self:center; display:flex; align-items:center; gap:6px; }
+.draft-files { padding-inline-start:1.25em; overflow-wrap:anywhere; }
+.draft-files:empty, .draft-status:empty { display:none; }
+.draft-notice { font-size:.86rem; padding:8px 10px; border-inline-start:2px solid currentColor; }
+.draft-status { font-size:.9rem; font-weight:650; }
+.draft-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; }
+.draft-review { flex:0 0 auto; display:flex; flex-wrap:wrap; align-items:center; gap:5px 10px; padding:8px 10px; border:1px solid currentColor; border-radius:5px; font-size:.82rem; scroll-margin-top:56px; }
+.draft-review button { margin-inline-start:auto; }
+@media (max-width:460px) { .draft-fields { grid-template-columns:minmax(0,1fr); gap:8px; } }
+@media (max-width:760px) { #app.is-mobile .draft-entry { padding-bottom:7px; } }
+dialog.terms.draft-dialog { width:min(580px, calc(100vw - 24px)); max-height:calc(100dvh - 24px); padding:0; }
+#draftOpenMobile { display:none; }
+#app.is-mobile #draftOpenMobile:not([hidden]) { display:block; align-self:flex-start; }
