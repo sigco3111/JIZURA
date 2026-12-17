@@ -35,3 +35,9 @@ The web app loads the following typefaces at runtime from Google Fonts (https://
 included in this repository. They are distributed by their authors under the SIL Open Font License 1.1:
 Noto Sans JP, Noto Serif JP, Dela Gothic One, Zen Kaku Gothic New, Zen Old Mincho, Kaisei Tokumin,
 M PLUS Rounded 1c, Mochiy Pop One, DotGothic16, Yuji Syuku, IBM Plex Mono, IBM Plex Sans JP.
+
+The Korean interface uses Noto Sans KR; Korean lyric rendering also uses language-specific font fallbacks and Google Fonts. No font files are shipped with the fork.
+
+## Little City piano audio excerpts (bundled)
+
+Three 18-second MP3 excerpts from the Little City piano OST, with a one-second fade. Copyright (c) 2026 Derek Yao and contributors, MIT. See [the complete original license notice](samples/little-city/LICENSE) and [source and modification details](samples/little-city/README.md). These notices cover the audio assets, separately from JIZURA and mp4-muxer.

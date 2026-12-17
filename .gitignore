@@ -2,3 +2,4 @@ __pycache__/
 *.pyc
 dev/node_modules/
 build/
+dev/www/

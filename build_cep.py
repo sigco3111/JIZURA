@@ -2,7 +2,7 @@
 usage: python3 build_cep.py [--debug]
   -> <out>/com.852wa.jizura/   the extension folder (unsigned; install in debug mode or sign it into a .zxp)
      <out>/JIZURA_CEP.zip       that folder + install notes + signing scripts
-Needs the built browser app (dist/JIZURA.html or index.html) — run build.py first.
+Needs the built Japanese or English browser app (ja/index.html or en/index.html) — run build.py first.
 --debug adds a .debug file (Chrome DevTools on http://localhost:8098) — for development only."""
 import argparse, glob, os, shutil, subprocess, sys, zipfile
 from app.english import localize_cep
@@ -16,8 +16,8 @@ ap.add_argument('--lang', choices=['ja', 'en'], default='ja')
 a = ap.parse_args()
 
 english = a.lang == 'en'
-app_html = next((p for p in (['en/index.html'] if english else ['dist/JIZURA.html', 'index.html']) if os.path.exists(p)), None)
-if not app_html: sys.exit('build the browser app first (python3 build.py)')
+app_html = os.path.join(a.lang, 'index.html')
+if not os.path.isfile(app_html): sys.exit('build the browser app first (python3 build.py)')
 extension_id = 'com.852wa.jizura.en' if english else 'com.852wa.jizura'
 ext = os.path.join(a.out, extension_id)
 if os.path.isdir(ext): shutil.rmtree(ext)
