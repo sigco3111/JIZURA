@@ -5,21 +5,23 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>JIZURA — 歌词动态视频制作工具</title>
 <meta name="description" content="在浏览器中把歌词做成动态歌词视频，并导出 MP4。">
-<link rel="canonical" href="https://852wa.github.io/JIZURA/zh-hans/">
-<link rel="alternate" hreflang="ja" href="https://852wa.github.io/JIZURA/">
-<link rel="alternate" hreflang="en" href="https://852wa.github.io/JIZURA/en/">
-<link rel="alternate" hreflang="zh-Hant" href="https://852wa.github.io/JIZURA/zh-hant/">
-<link rel="alternate" hreflang="zh-Hans" href="https://852wa.github.io/JIZURA/zh-hans/">
-<link rel="alternate" hreflang="ko" href="https://852wa.github.io/JIZURA/ko/">
-<link rel="alternate" hreflang="id-ID" href="https://852wa.github.io/JIZURA/id/">
-<link rel="alternate" hreflang="vi" href="https://852wa.github.io/JIZURA/vi/">
+<link rel="canonical" href="https://sigco3111.github.io/JIZURA/zh-hans/">
+<link rel="alternate" hreflang="ko" href="https://sigco3111.github.io/JIZURA/">
+<link rel="alternate" hreflang="ja" href="https://sigco3111.github.io/JIZURA/ja/">
+<link rel="alternate" hreflang="en" href="https://sigco3111.github.io/JIZURA/en/">
+<link rel="alternate" hreflang="zh-Hant" href="https://sigco3111.github.io/JIZURA/zh-hant/">
+<link rel="alternate" hreflang="zh-Hans" href="https://sigco3111.github.io/JIZURA/zh-hans/">
+<link rel="alternate" hreflang="id-ID" href="https://sigco3111.github.io/JIZURA/id/">
+<link rel="alternate" hreflang="vi" href="https://sigco3111.github.io/JIZURA/vi/">
+<link rel="alternate" hreflang="x-default" href="https://sigco3111.github.io/JIZURA/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="JIZURA — 歌词动态视频制作工具">
 <meta property="og:description" content="在浏览器中把歌词做成动态歌词视频，并导出 MP4。">
-<meta property="og:url" content="https://852wa.github.io/JIZURA/zh-hans/">
+<meta property="og:url" content="https://sigco3111.github.io/JIZURA/zh-hans/">
 <meta name="twitter:card" content="summary">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
 <style>
 :root {
   color-scheme: dark;
@@ -41,6 +43,7 @@
   --brand: "Zen Old Mincho", "Noto Serif JP", "Yu Mincho", serif;
   --r: 4px;
 }
+:root:lang(ko) { --ui: "Noto Sans KR", "Noto Sans CJK KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif; }
 html, body { height: 100%; }
 [hidden] { display: none !important; }
 body { margin: 0; background: var(--ink); color: var(--text); font: 13px/1.5 var(--ui); -webkit-font-smoothing: antialiased; }
@@ -490,6 +493,29 @@ button.small.primary { padding: 4px 12px; }
 .sec-btns { flex-wrap: wrap; justify-content: flex-end; }
 .sec-btns > * { white-space: nowrap; }
 
+/* Guided draft: native modal for explicit approval and an in-flow review banner. */
+.draft-entry { display:flex; flex-wrap:wrap; align-items:center; gap:7px 10px; }
+.draft-entry[hidden], .draft-review[hidden] { display:none; }
+.draft-entry .muted { font-size:.78rem; }
+.draft-dialog form { padding:clamp(14px, 4vw, 24px); }
+.draft-dialog h2 { margin:0 0 .45em; }
+.draft-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; align-items:start; }
+.draft-fields .field { display:flex; flex-direction:column; gap:4px; min-width:0; }
+.draft-fields select, .draft-fields input[type=file] { max-width:100%; min-width:0; font:inherit; }
+.draft-check { align-self:center; display:flex; align-items:center; gap:6px; }
+.draft-files { padding-inline-start:1.25em; overflow-wrap:anywhere; }
+.draft-files:empty, .draft-status:empty { display:none; }
+.draft-notice { font-size:.86rem; padding:8px 10px; border-inline-start:2px solid currentColor; }
+.draft-status { font-size:.9rem; font-weight:650; }
+.draft-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; }
+.draft-review { flex:0 0 auto; display:flex; flex-wrap:wrap; align-items:center; gap:5px 10px; padding:8px 10px; border:1px solid currentColor; border-radius:5px; font-size:.82rem; scroll-margin-top:56px; }
+.draft-review button { margin-inline-start:auto; }
+@media (max-width:460px) { .draft-fields { grid-template-columns:minmax(0,1fr); gap:8px; } }
+@media (max-width:760px) { #app.is-mobile .draft-entry { padding-bottom:7px; } }
+dialog.terms.draft-dialog { width:min(580px, calc(100vw - 24px)); max-height:calc(100dvh - 24px); padding:0; }
+#draftOpenMobile { display:none; }
+#app.is-mobile #draftOpenMobile:not([hidden]) { display:block; align-self:flex-start; }
+
 </style>
 </head>
 <body>
@@ -517,7 +543,7 @@ button.small.primary { padding: 4px 12px; }
       <button id="modePro" aria-pressed="true" title="显示全部设置">详细</button>
       <button id="btnTour" class="ghost tour-btn" title="简易模式使用导览" aria-label="使用导览">？</button>
     </div>
-    <label class="lang-switch"><span class="sr-only">Language</span><select aria-label="Language" onchange="if(this.value)location.href=this.value"><option value="../index.html" lang="ja">日本語</option><option value="../en/index.html" lang="en">English</option><option value="../zh-hant/index.html" lang="zh-Hant">繁體中文</option><option value="../zh-hans/index.html" lang="zh-Hans" selected>简体中文</option><option value="../ko/index.html" lang="ko">한국어</option><option value="../id/index.html" lang="id-ID">Bahasa Indonesia</option><option value="../vi/index.html" lang="vi">Tiếng Việt</option></select></label>
+    <label class="lang-switch"><span class="sr-only">界面语言</span><select aria-label="界面语言" onchange="if(this.value)location.href=this.value"><option value="../" lang="ko">한국어</option><option value="../ja/" lang="ja">日本語</option><option value="../en/" lang="en">English</option><option value="../zh-hant/" lang="zh-Hant">繁體中文</option><option value="../zh-hans/" lang="zh-Hans" selected>简体中文</option><option value="../id/" lang="id-ID">Bahasa Indonesia</option><option value="../vi/" lang="vi">Tiếng Việt</option></select></label>
     <div class="acts">
       <label class="file" title="打开已保存的项目（.json）">打开<input id="fileProject" type="file" accept=".json,application/json"></label>
       <button id="btnSave" title="将项目保存为 .json">保存</button>
@@ -530,6 +556,10 @@ button.small.primary { padding: 4px 12px; }
   <main class="work">
     <!-- ================= left: lyrics & timing ================= -->
     <section class="col col-left" aria-label="歌词与时间">
+      <div id="draftEntry" class="sec draft-entry" data-site-up="../" hidden>
+        <button id="draftOpen" class="primary" type="button" aria-haspopup="dialog"></button>
+        <small id="draftHint" class="muted"></small>
+      </div>
       <div id="tapPanel" class="tapbox" hidden>
           <div class="hint">跟着音乐，在每行开始的瞬间按 <span class="kbd">Space</span> 键或下方按钮。按错了就按 <span class="kbd">Backspace</span> 或“撤销一次”。要从中间某行重来，请点行列表里的 ◎。一行有多个镜头时，在镜头切换的瞬间按 <span class="kbd">Tab</span>，也能对齐该行各镜头的开始时间。</div>
           <div class="tap-opts"><label>速度 <select id="tapRate" aria-label="点按时的播放速度"><option value="1">1×</option><option value="0.75">0.75×</option><option value="0.5">0.5×</option></select></label><label><input type="checkbox" id="tapCount"> 倒数</label></div>
@@ -590,6 +620,7 @@ button.small.primary { padding: 4px 12px; }
 
     <!-- ================= center: stage ================= -->
     <section class="col col-stage" aria-label="预览">
+      <div id="draftReview" class="draft-review" hidden role="status" tabindex="-1"><strong id="draftReviewTitle"></strong><span id="draftReviewText"></span><button id="draftReviewClose" class="ghost small" type="button"></button></div>
       <div class="viewport" id="viewport"><canvas id="view" width="1280" height="720"></canvas><div id="viewMsg" class="overlay-msg" hidden></div><div id="keyBadge" class="key-badge" hidden></div><div id="toast" class="toast" role="status" aria-live="polite" hidden></div></div>
       <div class="transport">
         <button id="btnPlay" class="play" aria-label="播放">▶</button>
@@ -605,6 +636,7 @@ button.small.primary { padding: 4px 12px; }
         <select class="themeSel" aria-label="一键随机的主题" title="一键随机的主题（选择后，会在该方向内随机生成，并打开所需的部件开关）"><option value="">不指定主题</option><option value="lyricpv">文字PV</option><option value="kinetic">动态文字</option><option value="wa">和风</option><option value="horror">恐怖</option><option value="pop">流行</option><option value="ballad">抒情</option></select>
         <button id="btnOmakase" class="primary" title="风格、氛围、特效、配色全部随机（快捷键 R）">一键随机</button>
       </div>
+      <button id="draftOpenMobile" class="ghost small" type="button" aria-haspopup="dialog" hidden></button>
       <div class="tl-bar">
         <span class="tl-hint muted">拖动行分隔标记（上方刻度）可调整位置。按住 <span class="kbd">Shift</span> 则不吸附节拍</span>
         <span class="tl-btns">
@@ -818,6 +850,25 @@ button.small.primary { padding: 4px 12px; }
   </main>
 </div>
 
+<dialog id="draftDlg" class="terms draft-dialog" aria-labelledby="draftTitle">
+  <form id="draftForm">
+    <h2 id="draftTitle"></h2>
+    <p id="draftIntro" class="muted"></p>
+    <div class="draft-fields">
+      <label class="field"><span id="draftAudioLabel"></span><input id="draftAudio" type="file" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac,.opus,.aiff"></label>
+      <label class="field"><span id="draftSampleLabel"></span><select id="draftSample"></select></label>
+      <label class="field"><span id="draftLyricsLabel"></span><input id="draftLyrics" type="file" accept=".lrc,.srt,.vtt,.txt"></label>
+      <label class="draft-check"><input id="draftSampleLyrics" type="checkbox"><span id="draftSampleLyricsLabel"></span></label>
+      <label class="field"><span id="draftStyleLabel"></span><select id="draftStyle"></select></label>
+      <label class="field"><span id="draftAspectLabel"></span><select id="draftAspect"></select></label>
+    </div>
+    <ul id="draftFileNames" class="draft-files" aria-live="polite"></ul>
+    <p id="draftMusicCredits" class="draft-credits" hidden><a href="../samples/little-city/LICENSE" target="_blank" rel="noopener">Little City OST · Derek Yao and contributors · MIT</a></p>
+    <p id="draftNotice" class="draft-notice"></p>
+    <p id="draftStatus" class="draft-status" role="status"></p>
+    <div class="draft-actions"><button id="draftCancel" class="ghost" type="button"></button><button id="draftRun" class="primary" type="submit"></button></div>
+  </form>
+</dialog>
 <dialog id="resetDlg" class="terms" aria-labelledby="resetTitle">
   <form method="dialog">
     <h2 id="resetTitle">初始化</h2>
@@ -5795,7 +5846,7 @@ J.lrcText = (project, lines, range) => {
   const parsed = J.parseLyrics(project.lyrics);
   const tm = J.computeTiming(project, parsed, null);
   const rows = String(project.lyrics || '').replace(/\r/g, '').split('\n');
-  const stamp = t => { t = Math.max(0, t); const m = Math.floor(t / 60), s = t - m * 60; return `[${String(m).padStart(2, '0')}:${s.toFixed(2).padStart(5, '0')}]`; };
+  const stamp = t => { t = Math.max(0, t); const m = Math.floor(t / 60), s = t - m * 60; return `[${String(m).padStart(2, '0')}:${s.toFixed(precision).padStart(precision + 3, '0')}]`; };
   const clean = r => String(r || '').trim().replace(/^(\[\d+:\d+(?:[.:]\d+)?\])+/, '').trim();
   const out = [];
   const ti = project.title || parsed.meta.ti, ar = project.artist || parsed.meta.ar;
@@ -5815,9 +5866,9 @@ J.lrcText = (project, lines, range) => {
    when the next block starts `gap` seconds or more later, so the line ends where the singing ends; the last
    block gets a short one. Returns null when the text holds no subtitle timing. */
 J.isSubtitleText = text => /(?:^|\n)\s*(?:\d+:)?\d+:\d+[.,]\d+\s*-->\s*(?:\d+:)?\d+:\d+[.,]\d+/.test(String(text || ''));
-J.srtToLyrics = (text, gap = 1) => {
+J.srtToLyrics = (text, gap = 1, precision = 2) => {
   const sec = s => { const m = s.match(/(?:(\d+):)?(\d+):(\d+)[.,](\d+)/); return m ? (+(m[1] || 0)) * 3600 + (+m[2]) * 60 + (+m[3]) + parseFloat('0.' + m[4]) : NaN; };
-  const stamp = t => { t = Math.max(0, t); const m = Math.floor(t / 60), s = t - m * 60; return `[${String(m).padStart(2, '0')}:${s.toFixed(2).padStart(5, '0')}]`; };
+  const stamp = t => { t = Math.max(0, t); const m = Math.floor(t / 60), s = t - m * 60; return `[${String(m).padStart(2, '0')}:${s.toFixed(precision).padStart(precision + 3, '0')}]`; };
   const TIME = /^\s*((?:\d+:)?\d+:\d+[.,]\d+)\s*-->\s*((?:\d+:)?\d+:\d+[.,]\d+)/;
   const cues = [];
   let cur = null;
@@ -17806,7 +17857,7 @@ reg('hrDoorGap', {
         const w = m.w + size * 1.6, x0 = cx - w / 2, x1 = cx + w / 2;
         env.line([[x0, cy - g / 2], [x1, cy - g / 2]], L, Math.max(1, size * 0.02), rimA * 0.6, false);
         env.line([[x0, cy + g / 2], [x1, cy + g / 2]], L, Math.max(1, size * 0.02), rimA, false);
-        
+
       }
     }
     return bb;
@@ -58763,6 +58814,91 @@ J.randomOk = (project, g, k) => {
 };
 })();
 
+/* Interface copy is separate from the upstream phrase-based glossary. */
+J.draftCopy = {
+  en: {
+    title: 'Make a draft from two files', hint: 'Drop audio and lyrics together, or choose them here.',
+    intro: 'Choose a song and lyrics file, then pick a visual style and aspect ratio. Your files stay in this browser. No AI and no automatic export.',
+    audio: 'Audio file', sample: 'Or try a sample track', noSample: 'Choose a track', lyrics: 'Lyrics file (LRC, SRT, VTT or TXT)',
+    sampleLyrics: 'Use sample lyrics', style: 'Visual style', aspect: 'Aspect ratio',
+    replace: 'Create draft replaces the current audio, lyrics, and line settings. Save the current project JSON first if you want to keep it; keep its original audio file too.',
+    run: 'Create draft and preview', cancel: 'Cancel', close: 'Dismiss',
+    missing: 'Choose one audio file and one lyrics file.', invalidLyrics: 'No usable lyrics found. Check the format and timestamps (up to 300 rows).',
+    readLyrics: 'Save the lyrics file as UTF-8 (up to 2 MB) and try again.', failed: 'Could not prepare the draft. Your current project was kept.',
+    changed: 'The current project changed during analysis. Review your selection and try again.', loading: 'Reading lyrics and analyzing beats…',
+    ready: 'Draft ready', anchored: 'Cue starts were kept as anchors.', mixed: 'Cue starts were kept. Other lines have estimated timing.',
+    estimated: 'Estimated timing only. The app did not listen for words.', review: 'Play the preview, check the line starts, and drag a marker or use Tap Sync to fix them. Export only when you are ready.',
+    pastAudio: 'Some lyric lines may extend past the end of the song.', storage: 'The new song could not be saved for reload. Keep the original file.',
+    demo: 'Blue light over the rooftops\nFootsteps wake the quiet street\nStay a little longer\nTill the city starts to breathe',
+  },
+  ko: {
+    title: '파일 두 개로 초안 만들기', hint: '음원과 가사를 함께 놓거나 파일을 선택하세요.',
+    intro: '음원과 가사를 선택하고 스타일과 화면비를 정하세요. 개인 파일은 브라우저 밖으로 보내지 않고, AI나 자동 내보내기도 사용하지 않아요.',
+    audio: '내 음원', sample: '또는 샘플 음원', noSample: '곡 선택', lyrics: '가사 파일 (LRC, SRT, VTT, TXT)',
+    sampleLyrics: '체험용 가사 사용', style: '영상 스타일', aspect: '화면비',
+    replace: '초안을 만들면 현재 음원, 가사와 줄별 설정이 바뀝니다. 기존 작업을 보관하려면 먼저 프로젝트 JSON을 저장하고 원본 음원도 따로 보관하세요.',
+    run: '초안 만들고 미리보기', cancel: '취소', close: '닫기',
+    missing: '음원과 가사를 각각 하나씩 선택하세요.', invalidLyrics: '읽을 수 있는 가사가 없습니다. 파일 형식과 시각을 확인하세요 (최대 300줄).',
+    readLyrics: '가사 파일을 UTF-8로 저장한 뒤 다시 시도하세요 (최대 2MB).', failed: '초안을 만들지 못했습니다. 현재 프로젝트는 그대로입니다.',
+    changed: '분석하는 동안 현재 프로젝트가 바뀌었습니다. 선택 내용을 확인하고 다시 시도하세요.', loading: '가사를 읽고 곡의 박자를 분석하는 중…',
+    ready: '초안 준비 완료', anchored: '입력 파일의 시작 시각을 기준점으로 유지했습니다.', mixed: '입력 시각은 유지했고, 시각이 없는 줄은 추정했습니다.',
+    estimated: '임시 추정 타이밍입니다. 음성을 인식해 맞춘 결과가 아닙니다.', review: '미리보기를 재생해 줄 시작을 확인하세요. 마커를 끌거나 탭 동기화로 맞춘 뒤, 준비되면 직접 내보내세요.',
+    pastAudio: '일부 가사가 음원 끝을 넘을 수 있습니다.', storage: '브라우저에 음원을 저장하지 못했습니다. 새로고침 전에 원본 파일을 보관하세요.',
+    demo: '푸른 빛이 지붕을 건너\n고요한 골목을 깨우면\n잠든 도시가 숨을 쉬고\n우리의 아침이 시작돼',
+  },
+  ja: {
+    title: '2つのファイルで下書き', hint: '曲と歌詞を一緒にドロップするか、ファイルを選びます。',
+    intro: '曲と歌詞、スタイルと画面比を選びます。ファイルの送信、AI処理、自動書き出しは行いません。',
+    audio: '曲のファイル', sample: 'またはサンプル曲', noSample: '曲を選ぶ', lyrics: '歌詞ファイル（LRC、SRT、VTT、TXT）',
+    sampleLyrics: 'サンプル歌詞を使う', style: 'スタイル', aspect: '画面比',
+    replace: '下書きを作ると現在の曲、歌詞、行ごとの設定が変わります。残したい場合は先にプロジェクトJSONを保存し、元の曲ファイルも保管してください。',
+    run: '下書きを作成して確認', cancel: 'キャンセル', close: '閉じる',
+    missing: '曲と歌詞を1つずつ選んでください。', invalidLyrics: '有効な歌詞がありません。形式と時刻を確認してください（最大300行）。',
+    readLyrics: '歌詞をUTF-8で保存して再試行してください（最大2MB）。', failed: '下書きを作れませんでした。現在のプロジェクトはそのままです。',
+    changed: '解析中にプロジェクトが変わりました。選択を確認し、再試行してください。', loading: '歌詞の読込と拍の解析中…',
+    ready: '下書き完成', anchored: '指定された開始時刻を目印にしています。', mixed: '指定された開始時刻を維持し、未指定の行は推定しました。',
+    estimated: '仮の時刻です。歌声に合わせたものではありません。', review: '再生して行の頭を確認し、マーカーの移動かタップ同期で調整してください。書き出しは手動です。',
+    pastAudio: '曲の終わりを越える歌詞がある可能性があります。', storage: '曲をブラウザに保存できませんでした。元のファイルを保管してください。',
+    demo: '青い光が屋根を越えて\n静かな路地を目覚めさせる\n眠る街が息をして\n僕らの朝が始まる',
+  },
+};
+
+/* Guided draft. These helpers operate on detached input and never touch the editor or storage. */
+(() => {
+'use strict';
+const lyricsExt = new Set(['lrc', 'srt', 'vtt', 'txt']);
+const audioExt = new Set(['mp3', 'wav', 'm4a', 'aac', 'ogg', 'flac', 'opus', 'aiff']);
+const ext = f => (f.name.match(/\.([^.]+)$/) || ['', ''])[1].toLowerCase();
+J.draftLyricsFile = f => !!f && lyricsExt.has(ext(f));
+J.draftAudioFile = f => !!f && (/^audio\//i.test(f.type) || audioExt.has(ext(f)));
+J.draftLyrics = (raw, filename) => {
+  let lyrics = String(raw).replace(/^\ufeff/, '').replace(/\r\n?/g, '\n').trim();
+  const kind = ext({ name: filename });
+  if (kind === 'srt' || kind === 'vtt') {
+    // Same subtitle syntax as the existing importer, with millisecond start anchors.
+    const sub = J.srtToLyrics(lyrics, 1, 3);
+    if (!sub) throw new Error('invalidLyrics');
+    lyrics = sub.lyrics;
+  }
+  const { lines } = J.parseLyrics(lyrics);
+  if (!lines.some(l => !l.interlude && l.text) || lines.length > 300 || lines.some(l => l.lrc != null && l.lrc > 7200)) throw new Error('invalidLyrics');
+  const anchors = lines.filter(l => !l.interlude && l.lrc != null).length;
+  const sung = lines.filter(l => !l.interlude).length;
+  if (kind === 'lrc' && !anchors) throw new Error('invalidLyrics');
+  return { lyrics, lines, anchors, mode: anchors === sung ? 'anchored' : anchors ? 'mixed' : 'estimated' };
+};
+J.draftTiming = (parsed, audio) => {
+  const clean = J.defaultProject().timing;
+  if (parsed.mode === 'anchored') return clean;
+  // Match the existing planner's text-length weights. Fit plain text into most of the song,
+  // without stretching short input across a long instrumental or changing supplied anchors.
+  const base = parsed.lines.reduce((n, l) => n + (l.interlude ? l.secs || 4 : J.clamp(0.8 + [...l.text].length * 0.17, 1.3, 5.2)) + (l.gapBefore ? 0.8 : 0), 0);
+  const available = Math.max(1, audio.duration * 0.76 - 0.4);
+  const offset = parsed.mode === 'estimated' ? (audio.beats.find(t => t >= 0.16 && t <= 0.9) ?? 0.4) : clean.offset;
+  return { ...clean, offset, lineScale: J.clamp(available / base, 0.4, 3) };
+};
+})();
+
 /* English labels are applied after all expression packs register, before the editor starts.
    Internal IDs and project JSON remain language independent. */
 (() => {
@@ -61481,6 +61617,7 @@ function bind() {
     if (S.tap && e.code === 'Escape') { pause(); stopTap(); return; }
     if (S.tap && e.code === 'Backspace' && !typing) { e.preventDefault(); tapBack(); return; }
     if (S.tap && e.code === 'Tab' && !typing) { e.preventDefault(); tapCut(); return; }
+    if ($('draftDlg').open) return;
     if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ' && !typing && !S.tap) { e.preventDefault(); edGo(e.shiftKey ? 1 : -1); return; }
     if ((e.ctrlKey || e.metaKey) && e.code === 'KeyY' && !typing && !S.tap) { e.preventDefault(); edGo(1); return; }
     if (typing || $('termsDlg').open || $('resetDlg').open) return;
@@ -61531,9 +61668,123 @@ async function openProjectFile(f) {
   }
   catch (err) { showMsg('无法打开项目'); setTimeout(() => showMsg(null), 2500); }
 }
+/* Guided audio + lyrics import: the modal is the only commit point. */
+function bindDraft() {
+  const dlg = $('draftDlg'), entry = $('draftEntry');
+  if (!dlg || !entry || window.__adobe_cep__ || typeof dlg.showModal !== 'function') return null;
+  const C = J.draftCopy[document.documentElement.lang] || J.draftCopy.en;
+  const media = ['little-city-piano', 'little-city-piano-2', 'little-city-piano-3'];
+  const audioInput = $('draftAudio'), lyricInput = $('draftLyrics'), sample = $('draftSample'), useDemo = $('draftSampleLyrics');
+  const style = $('draftStyle'), aspect = $('draftAspect'), files = $('draftFileNames'), status = $('draftStatus');
+  const go = $('draftRun'), review = $('draftReview'), form = $('draftForm');
+  let pending = {}, job = 0, busy = false;
+  const write = (id, text) => { $(id).textContent = text; };
+  Object.entries({ Open:'title', OpenMobile:'title', Hint:'hint', Title:'title', Intro:'intro', AudioLabel:'audio', SampleLabel:'sample', LyricsLabel:'lyrics',
+    SampleLyricsLabel:'sampleLyrics', StyleLabel:'style', AspectLabel:'aspect', Notice:'replace', Run:'run', Cancel:'cancel',
+    ReviewTitle:'ready', ReviewClose:'close' }).forEach(([id, key]) => write('draft' + id, C[key]));
+  const option = (select, value, name) => select.add(new Option(name, value));
+  option(sample, '', C.noSample);
+  media.forEach((name, i) => option(sample, name, `Little City · Piano ${String(i + 1).padStart(2, '0')}`));
+  J.STYLE_ORDER.forEach(id => option(style, id, J.STYLES[id].name));
+  [...$('outAspect').options].forEach(o => option(aspect, o.value, o.textContent));
+  const refresh = () => {
+    files.replaceChildren();
+    [pending.song ? pending.song.name : (sample.value ? sample.selectedOptions[0].textContent : ''),
+      pending.lyric ? pending.lyric.name : (useDemo.checked ? C.sampleLyrics : '')].filter(Boolean).forEach(name => {
+      const li = document.createElement('li'); li.textContent = name; files.append(li);
+    });
+    $('draftMusicCredits').hidden = !sample.value;
+    go.disabled = busy || !(pending.song || sample.value) || !(pending.lyric || useDemo.checked);
+  };
+  const setBusy = value => {
+    busy = value;
+    form.querySelectorAll('input, select').forEach(el => { el.disabled = value; });
+    refresh();
+  };
+  const open = (song, lyric) => {
+    if (S.exporting || S.tap || busy || $('termsDlg').open || $('resetDlg').open) return;
+    if (!dlg.open) {
+      form.reset(); pending = {}; status.textContent = '';
+      style.value = J.STYLE_ORDER.includes(S.project.style) ? S.project.style : J.STYLE_ORDER[0];
+      aspect.value = [...aspect.options].some(o => o.value === S.project.aspect) ? S.project.aspect : '16:9';
+      dlg.showModal();
+    }
+    if (song) { audioInput.value = ''; sample.value = ''; pending.song = song; }
+    if (lyric) { lyricInput.value = ''; useDemo.checked = false; pending.lyric = lyric; }
+    refresh();
+  };
+  $('draftOpen').addEventListener('click', () => open());
+  $('draftOpenMobile').addEventListener('click', () => open());
+  $('draftOpenMobile').hidden = false;
+  $('draftCancel').addEventListener('click', () => dlg.close());
+  $('draftReviewClose').addEventListener('click', () => { review.hidden = true; $('btnPlay').focus(); });
+  dlg.addEventListener('close', () => { if (!dlg.open) { job++; pending = {}; form.reset(); setBusy(false); } });
+  audioInput.addEventListener('change', () => { pending.song = audioInput.files[0]; if (pending.song) sample.value = ''; refresh(); });
+  lyricInput.addEventListener('change', () => { pending.lyric = lyricInput.files[0]; if (pending.lyric) useDemo.checked = false; refresh(); });
+  sample.addEventListener('change', () => { if (sample.value) { pending.song = null; audioInput.value = ''; } refresh(); });
+  useDemo.addEventListener('change', () => { if (useDemo.checked) { pending.lyric = null; lyricInput.value = ''; } refresh(); });
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    if (busy || S.tap || S.exporting || !dlg.open) return;
+    let song = pending.song;
+    const lyric = pending.lyric, sampleKey = sample.value, styleKey = style.value, ratio = aspect.value;
+    if ((!song && !media.includes(sampleKey)) || (!lyric && !useDemo.checked)) { status.textContent = C.missing; return; }
+    const original = JSON.stringify(S.project), audioAtStart = audioSeq, my = ++job;
+    const current = () => dlg.open && my === job;
+    const unchanged = () => JSON.stringify(S.project) === original && audioSeq === audioAtStart && !S.tap && !S.exporting;
+    setBusy(true); status.textContent = C.loading;
+    let parsed, audio, next;
+    try {
+      let raw = C.demo;
+      if (lyric) {
+        if (lyric.size > 2e6) throw new Error('readLyrics');
+        try { raw = new TextDecoder('utf-8', { fatal:true }).decode(await lyric.arrayBuffer()); }
+        catch (err) { throw new Error('readLyrics'); }
+      }
+      parsed = J.draftLyrics(raw, lyric ? lyric.name : 'sample.txt');
+      if (!current()) return;
+      if (!song) {
+        const res = await fetch(`${entry.dataset.siteUp}samples/little-city/${sampleKey}.mp3`);
+        if (!res.ok) throw new Error('failed');
+        song = new File([await res.blob()], `${sampleKey}.mp3`, { type:'audio/mpeg' });
+      }
+      if (!current()) return;
+      audio = await J.analyzeAudio(song);
+      if (!current()) return;
+      if (!unchanged()) throw new Error('changed');
+      next = JSON.parse(original);
+      Object.assign(next, { lyrics:parsed.lyrics, title:'', artist:'', style:styleKey, aspect:ratio, overrides:{}, exportRange:null,
+        audioName:song.name, timing:J.draftTiming(parsed, audio), lang:'auto', typeset:false });
+      if (next.style !== S.project.style) next.colors.enabled = false;
+      // Validate the new plan before replacing anything, including the IndexedDB song.
+      J.plan(next, audio);
+    } catch (err) {
+      if (current()) { setBusy(false); status.textContent = C[err.message] || C.failed; }
+      return;
+    }
+    if (!current()) return;
+    pause(); audioSeq++;
+    S.project = next; S.audio = audio;
+    audioInput.value = ''; $('audioFile').value = '';
+    clearRefMedia(true);
+    ED.undo = []; ED.redo = []; H.list = []; H.i = -1;
+    S.selLines.clear(); S.lastSelLine = -1; TL.z = 1; TL.off = 0;
+    $('audioName').textContent = `${song.name} · ${J.fmtTime(audio.duration)} · ${audio.bpm} BPM`;
+    fontKey = ''; syncUI(); replan(); commit(); updateEditBtns(); flushSave();
+    const shot = S.plan.cuts.find(c => c.line >= 0 && c.layout !== 'interlude');
+    seek(shot ? shot.start + Math.min(shot.dur * 0.55, shot.inDur + 0.12) : 0);
+    const text = [C[parsed.mode], S.plan.lines.some(l => !l.interlude && l.end > audio.duration + 0.1) ? C.pastAudio : '', C.review].filter(Boolean).join(' ');
+    write('draftReviewText', text); review.hidden = false;
+    dlg.close(); review.scrollIntoView({ block:'nearest' }); review.focus({ preventScroll:true });
+    J.saveSong(song).then(ok => { if (!ok && S.project === next) write('draftReviewText', text + ' ' + C.storage); });
+  });
+  entry.hidden = false;
+  return open;
+}
+
 /* files dropped anywhere on the window: a song, lyrics (LRC / SRT / VTT / text) or a saved project */
 function bindDrop() {
-  const hint = $('dropHint'); let depth = 0;
+  const hint = $('dropHint'), draft = bindDraft(); let depth = 0;
   const hasFiles = e => e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files');
   const show = on => { if (hint) hint.hidden = !on; };
   window.addEventListener('dragenter', e => { if (!hasFiles(e)) return; e.preventDefault(); depth++; show(true); });
@@ -61545,10 +61796,12 @@ function bindDrop() {
     if (S.exporting || S.tap) return;
     const files = Array.from(e.dataTransfer.files || []);
     const ext = f => (f.name.match(/\.([^.]+)$/) || ['', ''])[1].toLowerCase();
-    const song = files.find(f => /^audio\//.test(f.type) || ['mp3', 'wav', 'm4a', 'aac', 'ogg', 'flac'].includes(ext(f)));
+    const song = files.find(J.draftAudioFile);
     const proj = files.find(f => ext(f) === 'json');
-    const lyr = files.find(f => ['lrc', 'srt', 'vtt', 'txt'].includes(ext(f)));
+    const lyr = files.find(J.draftLyricsFile);
+    if (draft && $('draftDlg').open) { draft(song, lyr); return; }
     if (proj) { openProjectFile(proj); return; }            // a project brings its own lyrics
+    if (draft && song && lyr) { draft(song, lyr); return; }
     if (!song && !lyr) { toast('可以读取的是歌曲、歌词（LRC / SRT）和项目（.json）'); return; }
     (async () => { if (lyr) await openLyricFile(lyr); if (song) loadAudioFile(song); })();
   });
